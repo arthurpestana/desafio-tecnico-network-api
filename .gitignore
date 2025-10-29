@@ -1,0 +1,118 @@
+# =========================
+# 🐍 Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.installed.cfg
+*.manifest
+*.spec
+
+# =========================
+# 🧰 Virtual Environment
+# =========================
+.env
+.venv/
+venv/
+ENV/
+env.bak/
+env/
+
+# =========================
+# 🐳 Docker
+# =========================
+# Build artifacts and local volumes
+*.pid
+*.log
+*.pid.lock
+docker-compose.override.yml
+docker-compose.debug.yml
+.docker/
+**/docker-data/
+**/postgres_data/
+**/redis_data/
+**/db_data/
+**/.dockerignore
+
+# =========================
+# 🧾 Config / Credentials
+# =========================
+# Environment files
+.env.local
+.env.dev
+.env.prod
+.env.staging
+.env.test
+.envrc
+.env.bak
+secrets.yml
+secrets.json
+
+# =========================
+# 🧪 Testing / Coverage
+# =========================
+.coverage
+.coverage.*
+.pytest_cache/
+nosetests.xml
+coverage.xml
+htmlcov/
+.tox/
+.mypy_cache/
+.dmypy.json
+.pyre/
+.pytype/
+
+# =========================
+# 🧱 IDE / Editor
+# =========================
+.vscode/
+.idea/
+*.iml
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*.bak
+*.tmp
+*.orig
+
+# =========================
+# 📦 Dependency Managers
+# =========================
+pip-wheel-metadata/
+Pipfile.lock
+poetry.lock
+
+# =========================
+# ⚙️ OS / Misc
+# =========================
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.old
+*.log
+*.sqlite3
+
+# =========================
+# 🔍 FastAPI / Project-Specific
+# =========================
+# Cache and generated content
+.cache/
+__pypackages__/
+.site/
+.mypy_cache/
+staticfiles/
+uploads/
+media/
+logs/
+alembic.ini
+alembic/
