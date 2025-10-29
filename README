@@ -1,0 +1,223 @@
+# 🚀 Desafio Técnico – Network API (FastAPI + NetBox)
+
+Este projeto implementa uma **API de descoberta e sincronização de dispositivos de rede** usando **FastAPI**, integrando-se ao **NetBox** para armazenar e gerenciar os dados coletados via **SNMP (simulado)**.
+
+O objetivo é demonstrar habilidades em **modelagem de dados, integração de APIs externas, manipulação de JSON e boas práticas de desenvolvimento Python**.
+
+---
+
+## 📋 Índice
+
+- [Arquitetura do Projeto](#-arquitetura-do-projeto)
+- [Tecnologias Utilizadas](#%EF%B8%8F-tecnologias-utilizadas)
+- [Requisitos](#-requisitos)
+- [Objetivo do Projeto](#-objetivo-do-projeto)
+- [Configuração do Ambiente](#-configuração-do-ambiente)
+- [Estrutura Lógica](#-estrutura-lógica)
+- [Exemplo de Uso](#-exemplo-de-uso)
+- [Comandos Úteis](#-comandos-úteis)
+- [Testando Localmente](#-testando-localmente)
+
+---
+
+## 🧱 Arquitetura do Projeto
+
+```
+desafio-tecnico-network-api/
+├── app/
+│   ├── config/
+│   │   ├── __init__.py
+│   │   ├── env.py                  # Configuração do ambiente (.env)
+│   │   └── netbox_client.py        # Cliente HTTP para comunicação com o NetBox
+│   ├── models/
+│   │   ├── device_model.py         # Modelo Pydantic para dispositivos
+│   │   ├── interface_model.py      # Modelo Pydantic para interfaces
+│   │   ├── ipAddress_model.py      # Modelo Pydantic para IPs
+│   │   └── snmp_models.py          # Modelos SNMP simulados
+│   ├── services/
+│   │   └── discover_service.py     # Lógica de sincronização com o NetBox
+│   ├── mappers.py                  # Conversão de dados SNMP -> Modelos NetBox
+│   └── main.py                     # Entry point da API (FastAPI)
+│
+├── Dockerfile                      # Imagem da aplicação FastAPI
+├── docker-compose.yml              # Stack Docker (API + NetBox + PostgreSQL + Redis)
+├── requirements.txt                # Dependências Python
+├── .env                            # Variáveis de ambiente
+├── .gitignore                      # Regras de versionamento
+└── README.md                       # Documentação
+```
+
+---
+
+## ⚙️ Tecnologias Utilizadas
+
+| Categoria | Ferramenta |
+|-----------|------------|
+| **Backend** | [FastAPI](https://fastapi.tiangolo.com/) |
+| **Validação** | [Pydantic v2](https://docs.pydantic.dev/) |
+| **Cliente HTTP** | [HTTPX](https://www.python-httpx.org/) |
+| **Infraestrutura** | [Docker Compose](https://docs.docker.com/compose/) |
+| **Banco de Dados** | PostgreSQL (para o NetBox) |
+| **Cache/Queue** | Redis |
+| **Gerenciamento de Rede** | NetBox Community |
+| **Testes** | Pytest |
+| **Documentação da API** | Swagger UI (nativo do FastAPI) |
+
+---
+
+## 🧩 Requisitos
+
+- Python 3.11+
+- Docker e Docker Compose
+- Token e URL do NetBox configurados no arquivo `.env`
+
+---
+
+## 🧠 Objetivo do Projeto
+
+Criar um sistema capaz de:
+
+1. **Descobrir dispositivos de rede (SNMP simulado)**
+2. **Sincronizar dados com o NetBox**, criando ou atualizando:
+   - Dispositivos (Devices)
+   - Interfaces
+   - Endereços IP
+3. **Gerar relatórios de sincronização detalhados**, incluindo logs de criação e atualização
+
+---
+
+## 🔧 Configuração do Ambiente
+
+### 1️⃣ Crie um arquivo `.env`
+
+```bash
+# .env
+NETBOX_URL=http://netbox:8080
+NETBOX_TOKEN=74458ec5af62ad19b7d9d3684054f17007a2fa16
+```
+
+### 2️⃣ Instale as dependências (modo local)
+
+```bash
+python -m venv .venv
+source .venv/bin/activate    # Linux/macOS
+# ou
+.venv\Scripts\activate       # Windows
+
+pip install -r requirements.txt
+```
+
+### 3️⃣ Suba o ambiente com Docker
+
+```bash
+docker-compose up -d --build
+```
+
+📦 **Isso criará os seguintes containers:**
+
+- `postgres`: banco de dados do NetBox
+- `redis`: serviço de cache/fila
+- `netbox`: interface e API do NetBox
+- `api`: sua aplicação FastAPI (localhost:4000)
+
+### 4️⃣ Acesse as aplicações
+
+| Serviço | URL | Credenciais |
+|---------|-----|-------------|
+| FastAPI (Swagger) | http://localhost:4000/docs | - |
+| NetBox (painel web) | http://localhost:8000 | admin@example.com / admin |
+
+---
+
+## 🧠 Estrutura Lógica
+
+A aplicação funciona assim:
+
+1. O endpoint `/api/v1/discover` recebe um payload JSON de dispositivos SNMP
+2. Cada dispositivo é processado pelo `discover_service`
+3. O cliente `NetBoxClient` faz as chamadas REST:
+   - `/dcim/devices/` → dispositivos
+   - `/dcim/interfaces/` → interfaces
+   - `/ipam/ip-addresses/` → IPs
+4. Os mapeamentos de dados SNMP → NetBox são tratados por `mappers.py`
+5. Um relatório detalhado é retornado com todas as ações realizadas
+
+---
+
+## 🧾 Exemplo de Uso
+
+### Endpoint
+
+```http
+POST /api/v1/discover
+Content-Type: application/json
+```
+
+### Corpo da Requisição
+
+```json
+{
+  "192.168.0.10": {
+    "sysName": "Switch-Core-01",
+    "sysDescr": "Cisco Catalyst 2960",
+    "interfaces": [
+      {
+        "name": "GigabitEthernet0/1",
+        "ipAddress": "192.168.0.10",
+        "ipNetmask": "255.255.255.0"
+      },
+      {
+        "name": "GigabitEthernet0/2",
+        "ipAddress": "10.0.0.2",
+        "ipNetmask": "255.255.255.0"
+      }
+    ]
+  }
+}
+```
+
+### Resposta
+
+```json
+{
+  "status": "processamento concluído",
+  "results": [
+    {
+      "name": "Switch-Core-01",
+      "status": "success",
+      "actions": [
+        "IP de Gerência 192.168.0.10/24 criado (ID: 12).",
+        "Dispositivo criado (ID: 5).",
+        "Interface GigabitEthernet0/1 criada.",
+        "Interface GigabitEthernet0/2 criada."
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## 🧰 Comandos Úteis
+
+| Comando | Descrição |
+|---------|-----------|
+| `docker-compose up -d --build` | Cria e sobe todos os containers |
+| `docker-compose down -v` | Remove containers e volumes |
+| `docker-compose logs -f api` | Monitora logs da aplicação |
+| `docker-compose exec api bash` | Entra no container da API |
+| `docker-compose exec netbox bash` | Entra no container do NetBox |
+
+---
+
+## 🧪 Testando Localmente
+
+Você pode rodar o servidor sem Docker para debug:
+
+```bash
+fastapi dev app/main.py
+```
+
+A API estará disponível em `http://localhost:4000/docs`
+
+---
